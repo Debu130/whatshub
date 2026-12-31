@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whatshub-shell-v2';
+const CACHE_NAME = 'whatshub-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

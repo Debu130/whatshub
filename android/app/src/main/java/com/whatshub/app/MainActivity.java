@@ -3,24 +3,30 @@ package com.whatshub.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.format.DateUtils;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
+import android.view.animation.PathInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -31,9 +37,9 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * GitHub-style Multi-Session WhatsApp Home Screen.
- * Displays stacked repository-style account bars with crisp borders, status dots,
- * search filtering, swipe-left-to-delete, Dark/Light mode toggle, and persistent "+" CTA.
+ * Clean, smooth, phone & tablet responsive GitHub-style Home Screen.
+ * Features centered tablet max-width, summary stats strip, crisp ripple feedback,
+ * smooth entrance animations, safe overflow menu, swipe-left-to-delete, and FAB.
  */
 public class MainActivity extends Activity {
 
@@ -53,10 +59,10 @@ public class MainActivity extends Activity {
     private AccountStore store;
     private ThemeColors colors;
     private String searchQuery = "";
+    private boolean animateRowsOnNextRender = true;
 
-    private LinearLayout rootLayout;
     private LinearLayout listContent;
-    private TextView headerCountPill;
+    private FrameLayout fabContainer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,6 +75,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (listContent != null) {
+            animateRowsOnNextRender = false;
             renderAccounts();
         }
     }
@@ -101,96 +108,149 @@ public class MainActivity extends Activity {
                     store.upsert(acc);
                 }
             }
+            animateRowsOnNextRender = false;
             renderAccounts();
         }
+    }
+
+    private boolean isTabletLayout() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        float widthDp = dm.widthPixels / dm.density;
+        return widthDp >= 640f;
+    }
+
+    private int getContentHorizontalPaddingPx() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        float widthDp = dm.widthPixels / dm.density;
+        if (widthDp >= 760f) {
+            float extra = (widthDp - 720f) / 2f;
+            return dp(Math.round(Math.max(24f, extra)));
+        }
+        return isTabletLayout() ? dp(24) : dp(16);
     }
 
     private void rebuildUi() {
         colors = ThemeColors.of(store.isDarkMode());
         applySystemBars();
 
-        rootLayout = new LinearLayout(this);
-        rootLayout.setOrientation(LinearLayout.VERTICAL);
-        rootLayout.setBackgroundColor(colors.canvas);
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackgroundColor(colors.canvas);
 
-        // Sticky GitHub-style Header Bar
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(12), dp(12), dp(12));
-        header.setBackgroundColor(colors.subtle);
-        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(60)
-        );
-        rootLayout.addView(header, headerLp);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        outer.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        // Crisp Sticky GitHub-style Header Bar
+        LinearLayout headerWrap = new LinearLayout(this);
+        headerWrap.setOrientation(LinearLayout.HORIZONTAL);
+        headerWrap.setGravity(Gravity.CENTER_VERTICAL);
+        headerWrap.setBackgroundColor(colors.subtle);
+        int sidePad = getContentHorizontalPaddingPx();
+        headerWrap.setPadding(sidePad, dp(10), sidePad, dp(10));
+        root.addView(headerWrap, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(62)
+        ));
 
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.whatshub_logo_black);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setBackground(roundRect(Color.BLACK, dp(7), colors.border, dp(1)));
+        logo.setBackground(roundRect(Color.BLACK, dp(9), colors.border, dp(1)));
         logo.setPadding(dp(2), dp(2), dp(2), dp(2));
-        header.addView(logo, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        headerWrap.addView(logo, new LinearLayout.LayoutParams(dp(36), dp(36)));
+
+        LinearLayout brandCol = new LinearLayout(this);
+        brandCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams bcLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        bcLp.leftMargin = dp(11);
+        headerWrap.addView(brandCol, bcLp);
 
         TextView brand = new TextView(this);
         brand.setText("WhatsHub");
         brand.setTextColor(colors.textPrimary);
         brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        brandLp.leftMargin = dp(10);
-        header.addView(brand, brandLp);
+        brand.setLetterSpacing(-0.02f);
+        brandCol.addView(brand);
 
-        View spacer = new View(this);
-        header.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView brandSub = new TextView(this);
+        brandSub.setText("Multi-Session Manager");
+        brandSub.setTextColor(colors.textMuted);
+        brandSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        brandCol.addView(brandSub);
 
-        // Theme toggle button
-        TextView themeBtn = makeIconButton(colors.isDark ? "☀" : "☾");
-        themeBtn.setContentDescription("Toggle theme");
+        // Theme toggle button with ripple and 44dp touch target
+        TextView themeBtn = makeTouchIconButton(colors.isDark ? "☀" : "☾", colors.textSecondary);
+        themeBtn.setContentDescription("Toggle Dark or Light Mode");
         themeBtn.setOnClickListener(v -> {
             store.setDarkMode(!store.isDarkMode());
+            animateRowsOnNextRender = false;
             rebuildUi();
         });
-        header.addView(themeBtn);
+        headerWrap.addView(themeBtn);
 
-        // Header "+ Add" button
+        // Crisp header "+ Add" button
         TextView addBtn = new TextView(this);
         addBtn.setText("+ Add");
         addBtn.setTextColor(Color.WHITE);
         addBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         addBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        addBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
-        addBtn.setBackground(roundRect(colors.accentGreen, dp(6), Color.TRANSPARENT, 0));
+        addBtn.setGravity(Gravity.CENTER);
+        addBtn.setMinimumHeight(dp(40));
+        addBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
+        addBtn.setBackground(ripple(roundRect(colors.accentGreen, dp(8), Color.TRANSPARENT, 0), dp(8)));
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)
         );
-        addLp.leftMargin = dp(8);
+        addLp.leftMargin = dp(6);
         addBtn.setOnClickListener(v -> promptAddAccount());
-        header.addView(addBtn, addLp);
+        headerWrap.addView(addBtn, addLp);
 
-        // Crisp header bottom divider
         View divider = new View(this);
         divider.setBackgroundColor(colors.border);
-        rootLayout.addView(divider, new LinearLayout.LayoutParams(
+        root.addView(divider, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
         ));
 
-        // Scrollable Body
+        // Scrollable Responsive Body
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        rootLayout.addView(scroll, new LinearLayout.LayoutParams(
+        scroll.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
+        root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ));
 
         listContent = new LinearLayout(this);
         listContent.setOrientation(LinearLayout.VERTICAL);
-        listContent.setPadding(dp(16), dp(20), dp(16), dp(36));
+        listContent.setPadding(sidePad, dp(20), sidePad, dp(96));
         scroll.addView(listContent, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT
         ));
 
-        setContentView(rootLayout);
+        // Thumb-friendly Floating Action Button (shown when accounts exist)
+        fabContainer = new FrameLayout(this);
+        FrameLayout.LayoutParams fabWrapLp = new FrameLayout.LayoutParams(
+                dp(58), dp(58), Gravity.BOTTOM | Gravity.END
+        );
+        fabWrapLp.rightMargin = isTabletLayout() ? dp(32) : dp(20);
+        fabWrapLp.bottomMargin = isTabletLayout() ? dp(30) : dp(22);
+
+        TextView fab = new TextView(this);
+        fab.setText("+");
+        fab.setTextColor(Color.WHITE);
+        fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        fab.setGravity(Gravity.CENTER);
+        fab.setElevation(dp(6));
+        fab.setContentDescription("Add new WhatsApp account");
+        fab.setBackground(ripple(circle(colors.accentGreen), dp(29)));
+        fab.setOnClickListener(v -> promptAddAccount());
+        fabContainer.addView(fab, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        outer.addView(fabContainer, fabWrapLp);
+
+        setContentView(outer);
         renderAccounts();
     }
 
@@ -211,98 +271,100 @@ public class MainActivity extends Activity {
     private void renderAccounts() {
         listContent.removeAllViews();
         List<AccountModel> all = store.loadAll();
-
         int linkedCount = 0;
         for (AccountModel a : all) {
             if (a.linked) linkedCount++;
         }
+        int freeSlots = Math.max(0, AccountStore.MAX_SLOTS - all.size());
 
-        // Toolbar row: "Accounts" + count pill
-        LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setOrientation(LinearLayout.HORIZONTAL);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(
+        // Compact Summary Stats Strip (great for both phones and tablets)
+        LinearLayout statsRow = new LinearLayout(this);
+        statsRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        tbLp.bottomMargin = dp(14);
-        listContent.addView(toolbar, tbLp);
+        srLp.bottomMargin = dp(18);
+        statsRow.addView(buildStatCard("Linked", String.valueOf(linkedCount), colors.accentGreenDot, false));
+        statsRow.addView(buildStatCard("Total", String.valueOf(all.size()), colors.accentBlue, true));
+        statsRow.addView(buildStatCard("Free Slots", String.valueOf(freeSlots), colors.textSecondary, true));
+        listContent.addView(statsRow, srLp);
 
-        TextView heading = new TextView(this);
-        heading.setText("Accounts");
-        heading.setTextColor(colors.textPrimary);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        toolbar.addView(heading);
-
-        headerCountPill = new TextView(this);
-        headerCountPill.setText(linkedCount + "/" + all.size() + " linked");
-        headerCountPill.setTextColor(colors.textSecondary);
-        headerCountPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        headerCountPill.setPadding(dp(9), dp(3), dp(9), dp(3));
-        headerCountPill.setBackground(roundRect(colors.subtle, dp(99), colors.border, dp(1)));
-        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        pillLp.leftMargin = dp(10);
-        toolbar.addView(headerCountPill, pillLp);
-
-        // Empty State: prominent centered "+" button
+        // Empty State: prominent centered "+" card
         if (all.isEmpty()) {
+            fabContainer.setVisibility(View.GONE);
+
             LinearLayout emptyBox = new LinearLayout(this);
             emptyBox.setOrientation(LinearLayout.VERTICAL);
             emptyBox.setGravity(Gravity.CENTER_HORIZONTAL);
-            emptyBox.setPadding(dp(24), dp(52), dp(24), dp(52));
-            emptyBox.setBackground(roundRect(colors.subtle, dp(8), colors.border, dp(1)));
+            emptyBox.setPadding(dp(24), dp(48), dp(24), dp(48));
+            emptyBox.setBackground(roundRect(colors.subtle, dp(12), colors.border, dp(1)));
 
             TextView plusCircle = new TextView(this);
             plusCircle.setText("+");
             plusCircle.setTextColor(Color.WHITE);
-            plusCircle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
+            plusCircle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
             plusCircle.setGravity(Gravity.CENTER);
-            plusCircle.setBackground(circle(colors.accentGreen));
-            LinearLayout.LayoutParams pcLp = new LinearLayout.LayoutParams(dp(74), dp(74));
+            plusCircle.setElevation(dp(4));
+            plusCircle.setBackground(ripple(circle(colors.accentGreen), dp(39)));
+            LinearLayout.LayoutParams pcLp = new LinearLayout.LayoutParams(dp(78), dp(78));
             pcLp.bottomMargin = dp(18);
             plusCircle.setOnClickListener(v -> promptAddAccount());
             emptyBox.addView(plusCircle, pcLp);
 
             TextView emptyTitle = new TextView(this);
-            emptyTitle.setText("Link your first WhatsApp account");
+            emptyTitle.setText("Add your first WhatsApp account");
             emptyTitle.setTextColor(colors.textPrimary);
-            emptyTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            emptyTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             emptyTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             emptyTitle.setGravity(Gravity.CENTER);
             emptyBox.addView(emptyTitle);
 
             TextView emptySub = new TextView(this);
-            emptySub.setText("Tap the + button to scan a QR code and run up to " + AccountStore.MAX_SLOTS
-                    + " isolated WhatsApp Web accounts right on your phone — 100% free & persistent.");
+            emptySub.setText("Tap the + button to open a live WhatsApp Web QR code.\nRun up to "
+                    + AccountStore.MAX_SLOTS
+                    + " completely isolated accounts on this phone or tablet — free & persistent.");
             emptySub.setTextColor(colors.textSecondary);
-            emptySub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            emptySub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             emptySub.setGravity(Gravity.CENTER);
-            emptySub.setLineSpacing(dp(3), 1f);
+            emptySub.setLineSpacing(dp(4), 1f);
             LinearLayout.LayoutParams esLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             );
             esLp.topMargin = dp(8);
+            esLp.bottomMargin = dp(20);
             emptyBox.addView(emptySub, esLp);
+
+            TextView ctaBtn = new TextView(this);
+            ctaBtn.setText("Link via QR Code");
+            ctaBtn.setTextColor(Color.WHITE);
+            ctaBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            ctaBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            ctaBtn.setGravity(Gravity.CENTER);
+            ctaBtn.setPadding(dp(22), dp(12), dp(22), dp(12));
+            ctaBtn.setBackground(ripple(roundRect(colors.accentGreen, dp(8), Color.TRANSPARENT, 0), dp(8)));
+            ctaBtn.setOnClickListener(v -> promptAddAccount());
+            emptyBox.addView(ctaBtn);
 
             listContent.addView(emptyBox, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ));
 
-            addFooterNote();
+            addFooterTips();
+            animateRowsOnNextRender = false;
             return;
         }
 
-        // Filter search box when accounts exist
+        fabContainer.setVisibility(View.VISIBLE);
+
+        // Clean Filter Search Box
         EditText searchInput = new EditText(this);
-        searchInput.setHint("Filter accounts…");
+        searchInput.setHint("Search linked accounts…");
         searchInput.setHintTextColor(colors.textMuted);
         searchInput.setTextColor(colors.textPrimary);
-        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         searchInput.setSingleLine(true);
-        searchInput.setPadding(dp(12), dp(9), dp(12), dp(9));
-        searchInput.setBackground(roundRect(colors.subtle, dp(6), colors.border, dp(1)));
+        searchInput.setPadding(dp(14), dp(11), dp(14), dp(11));
+        searchInput.setBackground(roundRect(colors.subtle, dp(8), colors.border, dp(1)));
         searchInput.setText(searchQuery);
         searchInput.setSelection(searchQuery.length());
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
@@ -325,26 +387,30 @@ public class MainActivity extends Activity {
         // GitHub-style repo container box
         LinearLayout repoBox = new LinearLayout(this);
         repoBox.setOrientation(LinearLayout.VERTICAL);
-        repoBox.setBackground(roundRect(colors.canvas, dp(8), colors.border, dp(1)));
+        repoBox.setBackground(roundRect(colors.canvas, dp(10), colors.border, dp(1)));
         listContent.addView(repoBox, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
-        // Container header
         LinearLayout repoHeader = new LinearLayout(this);
         repoHeader.setOrientation(LinearLayout.HORIZONTAL);
         repoHeader.setGravity(Gravity.CENTER_VERTICAL);
-        repoHeader.setPadding(dp(14), dp(10), dp(14), dp(10));
-        repoHeader.setBackground(topRoundedRect(colors.subtle, dp(8)));
-        TextView rhText = new TextView(this);
-        rhText.setText("Connected Sessions · " + all.size() + " of " + AccountStore.MAX_SLOTS + " slots");
-        rhText.setTextColor(colors.textSecondary);
-        rhText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        rhText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        repoHeader.addView(rhText);
-        repoBox.addView(repoHeader, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ));
+        repoHeader.setPadding(dp(14), dp(11), dp(14), dp(11));
+        repoHeader.setBackground(topRoundedRect(colors.subtle, dp(10)));
+
+        TextView rhTitle = new TextView(this);
+        rhTitle.setText("Connected Accounts");
+        rhTitle.setTextColor(colors.textPrimary);
+        rhTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        rhTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        repoHeader.addView(rhTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView rhMeta = new TextView(this);
+        rhMeta.setText(all.size() + "/" + AccountStore.MAX_SLOTS + " slots");
+        rhMeta.setTextColor(colors.textSecondary);
+        rhMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        repoHeader.addView(rhMeta);
+        repoBox.addView(repoHeader);
 
         View topDiv = new View(this);
         topDiv.setBackgroundColor(colors.border);
@@ -352,9 +418,22 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
         ));
 
+        PathInterpolator easeOut = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
         for (int i = 0; i < filtered.size(); i++) {
             final AccountModel acc = filtered.get(i);
-            repoBox.addView(buildAccountSwipeRow(acc));
+            View rowView = buildAccountSwipeRow(acc);
+            if (animateRowsOnNextRender) {
+                rowView.setAlpha(0f);
+                rowView.setTranslationY(dp(10));
+                rowView.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setStartDelay(i * 45L)
+                        .setDuration(260)
+                        .setInterpolator(easeOut)
+                        .start();
+            }
+            repoBox.addView(rowView);
             if (i < filtered.size() - 1) {
                 View rowDiv = new View(this);
                 rowDiv.setBackgroundColor(colors.borderMuted);
@@ -369,20 +448,20 @@ public class MainActivity extends Activity {
             none.setText("No accounts match \"" + searchQuery + "\"");
             none.setTextColor(colors.textSecondary);
             none.setGravity(Gravity.CENTER);
-            none.setPadding(dp(16), dp(24), dp(16), dp(24));
+            none.setPadding(dp(16), dp(26), dp(16), dp(26));
             repoBox.addView(none);
         }
 
-        // Always show prominent "+" bar directly below saved accounts
+        // Persistent "+" bar directly below saved accounts
         LinearLayout addBar = new LinearLayout(this);
         addBar.setOrientation(LinearLayout.HORIZONTAL);
         addBar.setGravity(Gravity.CENTER);
-        addBar.setPadding(dp(14), dp(14), dp(14), dp(14));
+        addBar.setPadding(dp(14), dp(15), dp(14), dp(15));
         GradientDrawable dashed = new GradientDrawable();
         dashed.setColor(colors.subtle);
-        dashed.setCornerRadius(dp(8));
+        dashed.setCornerRadius(dp(10));
         dashed.setStroke(dp(1), colors.border, dp(6), dp(4));
-        addBar.setBackground(dashed);
+        addBar.setBackground(ripple(dashed, dp(10)));
         LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
@@ -397,7 +476,7 @@ public class MainActivity extends Activity {
         addBar.addView(smallPlus, new LinearLayout.LayoutParams(dp(28), dp(28)));
 
         TextView addBarLabel = new TextView(this);
-        addBarLabel.setText(all.size() >= AccountStore.MAX_SLOTS
+        addBarLabel.setText(freeSlots == 0
                 ? "All " + AccountStore.MAX_SLOTS + " isolated slots in use"
                 : "Add another WhatsApp account");
         addBarLabel.setTextColor(colors.textPrimary);
@@ -411,7 +490,8 @@ public class MainActivity extends Activity {
         addBar.setOnClickListener(v -> promptAddAccount());
         listContent.addView(addBar, abLp);
 
-        addFooterNote();
+        addFooterTips();
+        animateRowsOnNextRender = false;
 
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -421,57 +501,85 @@ public class MainActivity extends Activity {
                 String next = s.toString();
                 if (!next.equals(searchQuery)) {
                     searchQuery = next;
+                    animateRowsOnNextRender = false;
                     renderAccounts();
                 }
             }
         });
     }
 
+    private View buildStatCard(String label, String value, int valueColor, boolean addLeftMargin) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(11), dp(12), dp(11));
+        card.setBackground(roundRect(colors.subtle, dp(9), colors.border, dp(1)));
+
+        TextView valTv = new TextView(this);
+        valTv.setText(value);
+        valTv.setTextColor(valueColor);
+        valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        valTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        card.addView(valTv);
+
+        TextView lblTv = new TextView(this);
+        lblTv.setText(label);
+        lblTv.setTextColor(colors.textSecondary);
+        lblTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        card.addView(lblTv);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        if (addLeftMargin) lp.leftMargin = dp(10);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
     private View buildAccountSwipeRow(final AccountModel acc) {
         FrameLayout wrapper = new FrameLayout(this);
         wrapper.setBackgroundColor(colors.statusRed);
 
-        // Red swipe-reveal background
         TextView deleteHint = new TextView(this);
-        deleteHint.setText("Log out  🗑");
+        deleteHint.setText("Log out & wipe");
         deleteHint.setTextColor(Color.WHITE);
         deleteHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         deleteHint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         deleteHint.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        deleteHint.setPadding(0, 0, dp(20), 0);
+        deleteHint.setPadding(0, 0, dp(22), 0);
         wrapper.addView(deleteHint, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
-        // Foreground GitHub-style horizontal bar
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(13), dp(10), dp(13));
-        row.setBackgroundColor(colors.canvas);
+        row.setMinimumHeight(dp(68));
+        row.setPadding(dp(14), dp(12), dp(8), dp(12));
+        row.setBackground(ripple(new GradientDrawable() {{
+            setColor(colors.canvas);
+        }}, 0));
 
-        // Status indicator dot
-        View dot = new View(this);
-        dot.setBackground(circle(acc.linked ? colors.accentGreenDot : colors.statusAmber));
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(9), dp(9));
-        dotLp.rightMargin = dp(10);
-        row.addView(dot, dotLp);
-
-        // Monogram avatar
+        // Avatar with subtle status ring dot overlay
+        FrameLayout avatarWrap = new FrameLayout(this);
         TextView avatar = new TextView(this);
         avatar.setText(getInitials(acc.getDisplayName()));
         avatar.setTextColor(colors.textPrimary);
-        avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         avatar.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         avatar.setGravity(Gravity.CENTER);
         avatar.setBackground(roundRect(colors.subtle, dp(99), colors.border, dp(1)));
-        row.addView(avatar, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        avatarWrap.addView(avatar, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
 
-        // Text metadata
+        View statusDot = new View(this);
+        GradientDrawable dotBg = circle(acc.linked ? colors.accentGreenDot : colors.statusAmber);
+        dotBg.setStroke(dp(2), colors.canvas);
+        statusDot.setBackground(dotBg);
+        avatarWrap.addView(statusDot, new FrameLayout.LayoutParams(dp(13), dp(13), Gravity.BOTTOM | Gravity.END));
+        row.addView(avatarWrap, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        // Account Metadata
         LinearLayout meta = new LinearLayout(this);
         meta.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        metaLp.leftMargin = dp(12);
+        metaLp.leftMargin = dp(13);
         metaLp.rightMargin = dp(8);
         row.addView(meta, metaLp);
 
@@ -483,50 +591,50 @@ public class MainActivity extends Activity {
         TextView nameTv = new TextView(this);
         nameTv.setText(acc.getDisplayName());
         nameTv.setTextColor(colors.accentBlue);
-        nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         nameTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         nameTv.setSingleLine(true);
         nameTv.setEllipsize(TextUtils.TruncateAt.END);
         titleLine.addView(nameTv);
 
-        if (acc.label != null && !acc.label.trim().isEmpty() && !acc.label.equals(acc.name)) {
-            TextView tag = new TextView(this);
-            tag.setText(acc.label);
-            tag.setTextColor(colors.textSecondary);
-            tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-            tag.setPadding(dp(6), dp(1), dp(6), dp(1));
-            tag.setBackground(roundRect(colors.subtle, dp(99), colors.border, dp(1)));
-            LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            tagLp.leftMargin = dp(7);
-            titleLine.addView(tag, tagLp);
-        }
+        // Status pill badge
+        TextView badge = new TextView(this);
+        badge.setText(acc.linked ? "Active" : "Link QR");
+        badge.setTextColor(acc.linked ? colors.accentGreenDot : colors.statusAmber);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        badge.setPadding(dp(7), dp(2), dp(7), dp(2));
+        badge.setBackground(roundRect(
+                acc.linked ? colors.accentGreenSoft : colors.statusAmberSoft,
+                dp(99), Color.TRANSPARENT, 0
+        ));
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        bLp.leftMargin = dp(8);
+        titleLine.addView(badge, bLp);
 
         CharSequence relTime = DateUtils.getRelativeTimeSpanString(
                 acc.lastActiveMs, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS
         );
-        String sub = (acc.linked ? "Active" : "Tap to link QR")
-                + " · " + relTime
-                + " · Slot " + (acc.slot + 1);
+        String sub = "Slot " + (acc.slot + 1) + " · Last active " + relTime;
         TextView subTv = new TextView(this);
         subTv.setText(sub);
-        subTv.setTextColor(acc.linked ? colors.textSecondary : colors.statusAmber);
-        subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        subTv.setTextColor(colors.textSecondary);
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         subTv.setSingleLine(true);
         subTv.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        subLp.topMargin = dp(2);
+        subLp.topMargin = dp(3);
         meta.addView(subTv, subLp);
 
-        // Delete/Logout button
-        TextView delBtn = makeIconButton("✕");
-        delBtn.setTextColor(colors.textSecondary);
-        delBtn.setContentDescription("Log out and remove account");
-        delBtn.setOnClickListener(v -> confirmDelete(acc));
-        row.addView(delBtn);
+        // Safe overflow menu button (prevents accidental deletes)
+        TextView menuBtn = makeTouchIconButton("⋮", colors.textSecondary);
+        menuBtn.setContentDescription("Account options");
+        menuBtn.setOnClickListener(v -> showAccountMenu(v, acc));
+        row.addView(menuBtn);
 
         // Tap + Swipe-left-to-delete gesture handling
         final float[] downX = {0};
@@ -538,39 +646,38 @@ public class MainActivity extends Activity {
                     downX[0] = event.getRawX();
                     downY[0] = event.getRawY();
                     swiping[0] = false;
-                    return true;
+                    return false;
                 case MotionEvent.ACTION_MOVE: {
                     float dx = event.getRawX() - downX[0];
                     float dy = event.getRawY() - downY[0];
-                    if (!swiping[0] && Math.abs(dx) > dp(12) && Math.abs(dx) > Math.abs(dy)) {
+                    if (!swiping[0] && Math.abs(dx) > dp(16) && Math.abs(dx) > Math.abs(dy) * 1.4f) {
                         swiping[0] = true;
                         v.getParent().requestDisallowInterceptTouchEvent(true);
                     }
                     if (swiping[0] && dx < 0) {
-                        v.setTranslationX(Math.max(dx, -dp(130)));
+                        v.setTranslationX(Math.max(dx, -dp(140)));
                         return true;
                     }
                     break;
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    float tx = v.getTranslationX();
-                    v.animate().translationX(0f).setDuration(180).start();
                     if (swiping[0]) {
-                        if (tx <= -dp(84)) {
+                        float tx = v.getTranslationX();
+                        v.animate().translationX(0f).setDuration(200).start();
+                        if (tx <= -dp(92)) {
                             confirmDelete(acc);
                         }
                         swiping[0] = false;
                         return true;
                     }
-                    if (event.getActionMasked() == MotionEvent.ACTION_UP) {
-                        openSession(acc);
-                    }
-                    return true;
+                    break;
                 }
             }
             return false;
         });
+
+        row.setOnClickListener(v -> openSession(acc));
 
         wrapper.addView(row, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
@@ -578,22 +685,70 @@ public class MainActivity extends Activity {
         return wrapper;
     }
 
+    private void showAccountMenu(View anchor, final AccountModel acc) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, acc.linked ? "Open Chats" : "Open QR Code");
+        menu.getMenu().add(0, 2, 1, "Rename Account");
+        menu.getMenu().add(0, 3, 2, "Log Out & Wipe Session");
+        menu.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1:
+                    openSession(acc);
+                    return true;
+                case 2:
+                    promptRename(acc);
+                    return true;
+                case 3:
+                    confirmDelete(acc);
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        menu.show();
+    }
+
+    private void promptRename(final AccountModel acc) {
+        final EditText input = new EditText(this);
+        input.setText(acc.getDisplayName());
+        input.setSelection(input.getText().length());
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setPadding(dp(20), dp(14), dp(20), dp(14));
+
+        new AlertDialog.Builder(this)
+                .setTitle("Rename Account")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    String next = input.getText().toString().trim();
+                    if (!next.isEmpty()) {
+                        acc.name = next;
+                        acc.label = next;
+                        store.upsert(acc);
+                        animateRowsOnNextRender = false;
+                        renderAccounts();
+                    }
+                })
+                .show();
+    }
+
     private void promptAddAccount() {
         final int freeSlot = store.findNextFreeSlot();
         if (freeSlot < 0) {
-            Toast.makeText(this, "Maximum of " + AccountStore.MAX_SLOTS
-                    + " accounts reached. Log out one to add another.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "All " + AccountStore.MAX_SLOTS
+                    + " isolated slots are in use. Log out one account to add another.", Toast.LENGTH_LONG).show();
             return;
         }
 
         final EditText input = new EditText(this);
         input.setHint("e.g., Personal, Work, Support");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        input.setPadding(dp(18), dp(14), dp(18), dp(14));
+        input.setPadding(dp(20), dp(14), dp(20), dp(14));
 
         new AlertDialog.Builder(this)
                 .setTitle("Link WhatsApp Account")
-                .setMessage("Enter a name for this account (opens an isolated WhatsApp Web QR code session):")
+                .setMessage("Choose a label for Slot " + (freeSlot + 1)
+                        + " (opens an isolated WhatsApp Web QR session):")
                 .setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Open QR Code", (d, w) -> {
@@ -611,6 +766,7 @@ public class MainActivity extends Activity {
                             now
                     );
                     store.upsert(acc);
+                    animateRowsOnNextRender = false;
                     renderAccounts();
                     openSession(acc);
                 })
@@ -626,12 +782,14 @@ public class MainActivity extends Activity {
         intent.putExtra("dark_mode", store.isDarkMode());
         intent.putExtra("clear_on_open", false);
         startActivityForResult(intent, REQ_SESSION);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     private void confirmDelete(final AccountModel acc) {
         new AlertDialog.Builder(this)
                 .setTitle("Log Out & Remove Account")
-                .setMessage("Remove \"" + acc.getDisplayName() + "\" and wipe its isolated session data from this device?")
+                .setMessage("Log out \"" + acc.getDisplayName()
+                        + "\" and permanently wipe its isolated session data from this device?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Log Out & Delete", (d, w) -> {
                     int slot = Math.max(0, Math.min(acc.slot, SESSION_CLASSES.length - 1));
@@ -646,29 +804,46 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private void addFooterNote() {
+    private void addFooterTips() {
         TextView foot = new TextView(this);
-        foot.setText("Isolated local WebView processes · Zero servers · 100% open-source");
+        foot.setText("Tip: Tap an account to open chats · Swipe left or tap ⋮ for options");
         foot.setTextColor(colors.textMuted);
-        foot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        foot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         foot.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
         lp.topMargin = dp(20);
         listContent.addView(foot, lp);
+
+        TextView footSub = new TextView(this);
+        footSub.setText("WhatsHub v1.1.0 · Isolated OS processes · 100% Free & Open-Source");
+        footSub.setTextColor(colors.textMuted);
+        footSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        footSub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp2.topMargin = dp(4);
+        listContent.addView(footSub, lp2);
     }
 
-    private TextView makeIconButton(String glyph) {
+    private TextView makeTouchIconButton(String glyph, int color) {
         TextView btn = new TextView(this);
         btn.setText(glyph);
-        btn.setTextColor(colors.textSecondary);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        btn.setTextColor(color);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         btn.setGravity(Gravity.CENTER);
-        btn.setBackground(roundRect(Color.TRANSPARENT, dp(6), Color.TRANSPARENT, 0));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(36), dp(36));
-        btn.setLayoutParams(lp);
+        btn.setBackground(ripple(roundRect(Color.TRANSPARENT, dp(22), Color.TRANSPARENT, 0), dp(22)));
+        btn.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
         return btn;
+    }
+
+    private Drawable ripple(Drawable content, int radiusPx) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(radiusPx);
+        return new RippleDrawable(ColorStateList.valueOf(colors.ripple), content, mask);
     }
 
     private String getInitials(String name) {

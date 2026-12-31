@@ -29,8 +29,27 @@ export class HomeView {
       : accounts;
 
     const activeCount = accounts.filter((a) => a.status === 'connected').length;
+    const totalUnread = accounts.reduce((sum, a) => sum + (a.unreadTotal || 0), 0);
+
+    const statsStripHtml = `
+      <div class="stats-strip" aria-label="Account summary">
+        <div class="stat-card">
+          <div class="stat-value active">${activeCount}</div>
+          <div class="stat-label">Active</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value total">${accounts.length}</div>
+          <div class="stat-label">Linked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${totalUnread}</div>
+          <div class="stat-label">Unread</div>
+        </div>
+      </div>
+    `;
 
     const toolbarHtml = `
+      ${statsStripHtml}
       <div class="home-toolbar">
         <div class="home-heading-group">
           <h1 class="home-heading">Accounts</h1>

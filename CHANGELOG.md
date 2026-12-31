@@ -4,6 +4,14 @@ All notable changes to **WhatsHub** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-31
+
+### Improved
+- **Tablet & Phone Responsive Homepage**: Centered `720dp` max-width layout on tablets, safe-area padding on notched phones, crisp GitHub-style **Summary Stats Strip** (`Linked`, `Total`, `Free Slots` on Android; `Active`, `Linked`, `Unread` on Web), and thumb-friendly floating **`+`** button.
+- **Smoother Native Android Interactions**: Added native `RippleDrawable` touch feedback on all cards/buttons, staggered fade/slide-up entrance animation, `44dp+` touch targets, and a safe `⋮` overflow menu (`Open`, `Rename`, `Log Out & Wipe`) alongside swipe-left-to-delete.
+- **Enhanced Splash & Session Screen**: Soft emerald radial glow on the animated black-logo splash screen, smooth black-logo loading overlay when opening WhatsApp Web sessions, `Fit` ↔ `100%` zoom toggle for easy reading on phones & tablets, and a clean offline Retry screen.
+- **PWA Update**: Bumped service worker cache (`whatshub-shell-v3`) with safe-area insets and summary stats strip.
+
 ## [1.0.0] - 2026-12-31
 
 ### Added

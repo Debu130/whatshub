@@ -17,7 +17,7 @@ OUT_DIR="${SCRIPT_DIR}/build"
 GEN_DIR="${OUT_DIR}/gen"
 OBJ_DIR="${OUT_DIR}/obj"
 DEX_DIR="${OUT_DIR}/dex"
-APK_OUT="${OUT_DIR}/WhatsHub-v1.0.0.apk"
+APK_OUT="${OUT_DIR}/WhatsHub-v1.1.0.apk"
 KEYSTORE="${OUT_DIR}/debug.keystore"
 
 rm -rf "${OUT_DIR}"
@@ -34,8 +34,8 @@ echo "[2/6] Linking resources & generating R.java..."
   --java "${GEN_DIR}" \
   --min-sdk-version 28 \
   --target-sdk-version 35 \
-  --version-code 1 \
-  --version-name "1.0.0" \
+  --version-code 2 \
+  --version-name "1.1.0" \
   "${OUT_DIR}/res.zip"
 
 echo "[3/6] Compiling Java sources..."

@@ -4,9 +4,12 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,21 +25,23 @@ import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /**
  * Isolated WhatsApp Web session activity.
- * Each subclass runs in its own OS process (:wa_slot_N) and calls
- * WebView.setDataDirectorySuffix("wa_slot_" + slot) for true cookie,
- * LocalStorage, IndexedDB, and cache isolation per account.
+ * Includes smooth black-logo loading overlay, phone/tablet Fit-vs-Zoom toggle,
+ * graceful offline retry UI, file uploads, and per-slot cookie/storage isolation.
  */
 public abstract class BaseSessionActivity extends Activity {
 
@@ -46,27 +51,31 @@ public abstract class BaseSessionActivity extends Activity {
                     + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     private static final int REQ_FILE_CHOOSER = 2001;
 
+    private ThemeColors colors;
     private WebView webView;
     private ProgressBar progressBar;
     private TextView titleView;
+    private TextView zoomBtn;
+    private LinearLayout loadingOverlay;
+    private LinearLayout errorOverlay;
     private ValueCallback<Uri[]> filePathCallback;
 
     private String accountId;
     private String accountName;
     private String detectedName = "";
     private boolean isLinked = false;
+    private boolean desktopZoomMode = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     protected abstract int getSlotIndex();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Must be called BEFORE any WebView instance is created in this process
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 WebView.setDataDirectorySuffix("wa_slot_" + getSlotIndex());
             } catch (IllegalStateException ignored) {
-                // Already set for this process
+                // Already initialized for this process
             }
         }
         super.onCreate(savedInstanceState);
@@ -85,40 +94,48 @@ public abstract class BaseSessionActivity extends Activity {
             return;
         }
 
-        ThemeColors colors = ThemeColors.of(darkMode);
-        buildUi(colors);
+        colors = ThemeColors.of(darkMode);
+        buildUi();
         configureWebView();
         webView.loadUrl(WHATSAPP_WEB_URL);
         startLinkDetector();
     }
 
-    private void buildUi(ThemeColors colors) {
+    private void buildUi() {
         Window window = getWindow();
         window.setStatusBarColor(colors.subtle);
         window.setNavigationBarColor(colors.canvas);
+        View decor = window.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (colors.isDark) {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        } else {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        }
+        decor.setSystemUiVisibility(flags);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(colors.canvas);
 
-        // Compact floating control bar
+        // Clean Top Bar
         LinearLayout topbar = new LinearLayout(this);
         topbar.setOrientation(LinearLayout.HORIZONTAL);
         topbar.setGravity(Gravity.CENTER_VERTICAL);
         topbar.setPadding(dp(8), dp(6), dp(8), dp(6));
         topbar.setBackgroundColor(colors.subtle);
         root.addView(topbar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
         ));
 
-        TextView backBtn = makeChip("← Accounts", colors.canvas, colors.textPrimary, colors.border);
+        TextView backBtn = makeChip("← Back", colors.canvas, colors.textPrimary, colors.border);
         backBtn.setOnClickListener(v -> returnResultAndFinish("update"));
         topbar.addView(backBtn);
 
         titleView = new TextView(this);
         titleView.setText(accountName);
         titleView.setTextColor(colors.textPrimary);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
@@ -126,17 +143,23 @@ public abstract class BaseSessionActivity extends Activity {
         titleView.setOnClickListener(v -> promptRename());
         topbar.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView reloadBtn = makeChip("↻", colors.canvas, colors.textSecondary, colors.border);
-        reloadBtn.setOnClickListener(v -> {
-            if (webView != null) webView.reload();
-        });
-        topbar.addView(reloadBtn);
+        zoomBtn = makeChip("Fit", colors.canvas, colors.textSecondary, colors.border);
+        zoomBtn.setOnClickListener(v -> toggleZoomMode());
+        topbar.addView(zoomBtn);
 
-        TextView logoutBtn = makeChip("Log Out", colors.statusRedSoft, colors.statusRed, Color.TRANSPARENT);
+        TextView reloadBtn = makeChip("↻", colors.canvas, colors.textSecondary, colors.border);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        rLp.leftMargin = dp(5);
+        reloadBtn.setOnClickListener(v -> reloadPage());
+        topbar.addView(reloadBtn, rLp);
+
+        TextView logoutBtn = makeChip("Out", colors.statusRedSoft, colors.statusRed, Color.TRANSPARENT);
         LinearLayout.LayoutParams loLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        loLp.leftMargin = dp(6);
+        loLp.leftMargin = dp(5);
         logoutBtn.setOnClickListener(v -> confirmLogout());
         topbar.addView(logoutBtn, loLp);
 
@@ -148,14 +171,88 @@ public abstract class BaseSessionActivity extends Activity {
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
-        progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(colors.accentGreenDot));
+        progressBar.setProgressTintList(ColorStateList.valueOf(colors.accentGreenDot));
         root.addView(progressBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(3)
         ));
 
-        webView = new WebView(this);
-        root.addView(webView, new LinearLayout.LayoutParams(
+        // WebView Stage with smooth Loading Overlay & Offline Error Overlay
+        FrameLayout stage = new FrameLayout(this);
+        root.addView(stage, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ));
+
+        webView = new WebView(this);
+        webView.setBackgroundColor(colors.canvas);
+        stage.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        // Loading overlay
+        loadingOverlay = new LinearLayout(this);
+        loadingOverlay.setOrientation(LinearLayout.VERTICAL);
+        loadingOverlay.setGravity(Gravity.CENTER);
+        loadingOverlay.setBackgroundColor(Color.BLACK);
+
+        ImageView loadLogo = new ImageView(this);
+        loadLogo.setImageResource(R.drawable.whatshub_logo_black);
+        loadLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        loadingOverlay.addView(loadLogo, new LinearLayout.LayoutParams(dp(84), dp(84)));
+
+        ProgressBar spinner = new ProgressBar(this);
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(colors.accentGreenDot));
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        spLp.topMargin = dp(18);
+        loadingOverlay.addView(spinner, spLp);
+
+        TextView loadText = new TextView(this);
+        loadText.setText("Loading isolated WhatsApp Web session…");
+        loadText.setTextColor(Color.parseColor("#8B949E"));
+        loadText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        LinearLayout.LayoutParams ltLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        ltLp.topMargin = dp(12);
+        loadingOverlay.addView(loadText, ltLp);
+
+        stage.addView(loadingOverlay, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        // Offline / Error retry overlay
+        errorOverlay = new LinearLayout(this);
+        errorOverlay.setOrientation(LinearLayout.VERTICAL);
+        errorOverlay.setGravity(Gravity.CENTER);
+        errorOverlay.setPadding(dp(28), dp(28), dp(28), dp(28));
+        errorOverlay.setBackgroundColor(colors.canvas);
+        errorOverlay.setVisibility(View.GONE);
+
+        TextView errTitle = new TextView(this);
+        errTitle.setText("Connection issue");
+        errTitle.setTextColor(colors.textPrimary);
+        errTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        errTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        errorOverlay.addView(errTitle);
+
+        TextView errMsg = new TextView(this);
+        errMsg.setText("Could not reach WhatsApp Web.\nCheck your internet connection and tap Retry.");
+        errMsg.setTextColor(colors.textSecondary);
+        errMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        errMsg.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams emLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        emLp.topMargin = dp(8);
+        emLp.bottomMargin = dp(20);
+        errorOverlay.addView(errMsg, emLp);
+
+        TextView retryBtn = makeChip("Retry Connection", colors.accentGreen, Color.WHITE, Color.TRANSPARENT);
+        retryBtn.setPadding(dp(20), dp(11), dp(20), dp(11));
+        retryBtn.setOnClickListener(v -> reloadPage());
+        errorOverlay.addView(retryBtn);
+
+        stage.addView(errorOverlay, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
         setContentView(root);
@@ -184,7 +281,16 @@ public abstract class BaseSessionActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 progressBar.setVisibility(View.GONE);
+                hideLoadingOverlay();
                 CookieManager.getInstance().flush();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    hideLoadingOverlay();
+                    errorOverlay.setVisibility(View.VISIBLE);
+                }
             }
         });
 
@@ -196,6 +302,9 @@ public abstract class BaseSessionActivity extends Activity {
                     progressBar.setProgress(newProgress);
                 } else {
                     progressBar.setVisibility(View.GONE);
+                }
+                if (newProgress >= 70) {
+                    hideLoadingOverlay();
                 }
             }
 
@@ -218,6 +327,35 @@ public abstract class BaseSessionActivity extends Activity {
                 }
             }
         });
+    }
+
+    private void hideLoadingOverlay() {
+        if (loadingOverlay.getVisibility() == View.VISIBLE) {
+            loadingOverlay.animate()
+                    .alpha(0f)
+                    .setDuration(260)
+                    .withEndAction(() -> loadingOverlay.setVisibility(View.GONE))
+                    .start();
+        }
+    }
+
+    private void reloadPage() {
+        errorOverlay.setVisibility(View.GONE);
+        loadingOverlay.setAlpha(1f);
+        loadingOverlay.setVisibility(View.VISIBLE);
+        if (webView != null) {
+            webView.loadUrl(WHATSAPP_WEB_URL);
+        }
+    }
+
+    private void toggleZoomMode() {
+        desktopZoomMode = !desktopZoomMode;
+        if (webView != null) {
+            WebSettings s = webView.getSettings();
+            s.setLoadWithOverviewMode(!desktopZoomMode);
+            webView.setInitialScale(desktopZoomMode ? 100 : 0);
+            zoomBtn.setText(desktopZoomMode ? "100%" : "Fit");
+        }
     }
 
     private void startLinkDetector() {
@@ -244,16 +382,17 @@ public abstract class BaseSessionActivity extends Activity {
                         }
                     }
                 });
-                handler.postDelayed(this, 3500);
+                handler.postDelayed(this, 3200);
             }
-        }, 3000);
+        }, 2800);
     }
 
     private void promptRename() {
         final EditText input = new EditText(this);
         input.setText(accountName);
+        input.setSelection(input.getText().length());
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        input.setPadding(dp(18), dp(14), dp(18), dp(14));
+        input.setPadding(dp(20), dp(14), dp(20), dp(14));
         new AlertDialog.Builder(this)
                 .setTitle("Rename Account")
                 .setView(input)
@@ -302,6 +441,7 @@ public abstract class BaseSessionActivity extends Activity {
         data.putExtra("detected_name", detectedName);
         setResult(RESULT_OK, data);
         finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     @Override
@@ -340,12 +480,18 @@ public abstract class BaseSessionActivity extends Activity {
         tv.setTextColor(fg);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        tv.setPadding(dp(10), dp(6), dp(10), dp(6));
+        tv.setGravity(Gravity.CENTER);
+        tv.setMinimumHeight(dp(36));
+        tv.setPadding(dp(11), dp(6), dp(11), dp(6));
         GradientDrawable d = new GradientDrawable();
         d.setColor(bg);
-        d.setCornerRadius(dp(6));
+        d.setCornerRadius(dp(7));
         if (stroke != Color.TRANSPARENT) d.setStroke(dp(1), stroke);
-        tv.setBackground(d);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(7));
+        Drawable ripple = new RippleDrawable(ColorStateList.valueOf(colors.ripple), d, mask);
+        tv.setBackground(ripple);
         return tv;
     }
 

@@ -3,9 +3,50 @@
 .home-view {
   flex: 1;
   width: 100%;
-  max-width: 860px;
+  max-width: 820px;
   margin: 0 auto;
-  padding: 28px 16px 48px;
+  padding: 24px max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.stat-card:hover {
+  border-color: var(--border-emphasis);
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.stat-value.active {
+  color: var(--accent-green-dot);
+}
+
+.stat-value.total {
+  color: var(--accent-blue);
+}
+
+.stat-label {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
 }
 
 .home-toolbar {
