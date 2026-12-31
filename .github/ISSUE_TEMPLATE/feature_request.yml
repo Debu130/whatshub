@@ -1,0 +1,36 @@
+name: Feature Request
+description: Suggest a new feature or improvement for WhatsHub
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature summary
+      description: Describe the feature you would like to see in WhatsHub.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why would this be useful?
+      description: Explain the use case or problem this feature solves.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered (optional)
+      description: Any alternative approaches or workarounds you've tried.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Open-source constraints check
+      options:
+        - label: This feature can be built using 100% free and open-source tools/libraries (no paid APIs or subscriptions).
+          required: false

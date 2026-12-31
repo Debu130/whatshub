@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in WhatsHub
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **WhatsHub**! Please fill out the details below so we can reproduce and fix the issue quickly.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: When I tap the "+" button...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to reproduce the issue.
+      placeholder: |
+        1. Start WhatsHub with `npm start`
+        2. Open `http://localhost:3000`
+        3. Click ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Running environment
+      options:
+        - Linux / macOS (Node.js)
+        - Windows (Node.js)
+        - Android (Termux)
+        - Docker / docker-compose
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      placeholder: e.g. v22.14.0
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or browser console errors
+      description: Please remove any phone numbers, tokens, or session credentials before pasting!
+      render: shell
+    validations:
+      required: false

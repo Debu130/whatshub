@@ -1,0 +1,38 @@
+{
+  "name": "whatshub",
+  "version": "1.0.0",
+  "description": "Free, open-source, self-hosted Multi-Session WhatsApp Web Wrapper & Manager with a GitHub-inspired mobile-friendly UI.",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "check": "node --check src/server.js && node --check src/config.js && node --check src/services/accountStore.js && node --check src/services/messageStore.js && node --check src/services/sessionManager.js && node --check src/routes/api.js && node --check src/middleware/security.js && node --check src/middleware/validate.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "multi-session",
+    "baileys",
+    "whatsapp-web",
+    "self-hosted",
+    "open-source",
+    "pwa",
+    "mobile"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@hapi/boom": "^9.1.3",
+    "@whiskeysockets/baileys": "^7.3.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

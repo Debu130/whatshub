@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Syntax & Hygiene (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check backend syntax
+        run: npm run check
+
+      - name: Check frontend & service worker syntax
+        run: |
+          for f in public/js/*.js public/sw.js; do
+            node --check "$f"
+          done
+
+      - name: Smoke-test API health endpoint
+        run: |
+          node src/server.js &
+          SERVER_PID=$!
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then
+              curl -sf http://127.0.0.1:3000/api/health
+              echo ""
+              kill "$SERVER_PID"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          kill "$SERVER_PID" || true
+          echo "Server failed to become healthy" >&2
+          exit 1

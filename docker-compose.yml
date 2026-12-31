@@ -1,0 +1,16 @@
+services:
+  whatshub:
+    build: .
+    container_name: whatshub
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - DATA_DIR=/app/data
+      # Set an optional PIN to lock the web UI when hosted remotely:
+      - APP_ACCESS_PIN=
+    volumes:
+      - ./data:/app/data

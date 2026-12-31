@@ -1,0 +1,504 @@
+/* GitHub-style Home Screen: repository-inspired account bars & QR modal */
+
+.home-view {
+  flex: 1;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+}
+
+.home-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.home-heading-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+
+.home-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-wrap {
+  position: relative;
+  width: 220px;
+}
+
+.search-wrap svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  padding-left: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  background: var(--bg-subtle);
+}
+
+/* Stacked GitHub-style repo/account list container */
+.repo-list-box {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.repo-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.repo-list-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.connection-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--status-gray);
+}
+
+.status-dot.connected {
+  background: var(--accent-green-dot);
+  box-shadow: 0 0 0 3px var(--accent-green-soft);
+}
+
+.status-dot.qr,
+.status-dot.connecting,
+.status-dot.reconnecting,
+.status-dot.initializing {
+  background: var(--status-amber);
+  box-shadow: 0 0 0 3px var(--status-amber-soft);
+  animation: dotBlink 1.4s ease-in-out infinite;
+}
+
+.status-dot.logged_out {
+  background: var(--status-red);
+  box-shadow: 0 0 0 3px var(--status-red-soft);
+}
+
+@keyframes dotBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Swipe wrapper for mobile swipe-to-delete */
+.account-swipe-row {
+  position: relative;
+  border-bottom: 1px solid var(--border-muted);
+  overflow: hidden;
+  background: var(--status-red);
+}
+
+.account-swipe-row:last-child {
+  border-bottom: none;
+}
+
+.swipe-delete-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 22px;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  gap: 6px;
+  pointer-events: none;
+}
+
+/* Individual GitHub-style horizontal bar */
+.account-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  background: var(--bg-canvas);
+  cursor: pointer;
+  transition: background var(--transition-fast), transform 180ms ease;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.account-bar:hover {
+  background: var(--bg-hover);
+}
+
+.account-bar.swiping {
+  transition: none;
+}
+
+.account-bar-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.account-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  overflow: hidden;
+}
+
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.account-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.account-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--accent-blue);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-bar:hover .account-name {
+  text-decoration: underline;
+}
+
+.account-label-tag {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  flex-shrink: 0;
+}
+
+.unread-pill {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-green);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.account-sub-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-status-label {
+  font-weight: 500;
+}
+
+.account-status-label.connected { color: var(--accent-green-dot); }
+.account-status-label.qr,
+.account-status-label.connecting,
+.account-status-label.reconnecting,
+.account-status-label.initializing { color: var(--status-amber); }
+.account-status-label.logged_out { color: var(--status-red); }
+
+.account-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.account-last-active {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ── Add Account "+" Bar (always below saved accounts & centered when empty) ─ */
+.add-account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 18px;
+  border: 1.5px dashed var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color var(--transition-fast), background var(--transition-fast),
+    color var(--transition-fast), transform 120ms ease;
+}
+
+.add-account-bar:hover {
+  border-color: var(--accent-green-dot);
+  background: var(--accent-green-soft);
+  color: var(--text-primary);
+}
+
+.add-account-plus-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-green);
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+
+.add-account-bar:hover .add-account-plus-circle {
+  background: var(--accent-green-hover);
+  transform: scale(1.06);
+}
+
+/* Empty State (centered prominent "+" button) */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 58px 24px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.empty-plus-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-green);
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 18px;
+  transition: transform var(--transition-smooth), background var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.empty-plus-btn:hover {
+  background: var(--accent-green-hover);
+  transform: scale(1.07);
+  box-shadow: 0 10px 28px rgba(46, 160, 67, 0.3);
+}
+
+.empty-state h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.empty-state p {
+  margin: 0;
+  max-width: 380px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+/* Footer info bar */
+.home-footer-note {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.home-footer-note code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* ── QR Linking Modal Content ─────────────────────────────────────────────── */
+.qr-label-group {
+  margin-bottom: 16px;
+}
+
+.qr-label-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.qr-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 274px;
+  padding: 18px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.qr-frame {
+  position: relative;
+  padding: 12px;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-frame img {
+  display: block;
+  width: 236px;
+  height: 236px;
+  border-radius: 4px;
+}
+
+.qr-status-text {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.qr-instructions {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.qr-instructions strong {
+  color: var(--text-primary);
+}
+
+/* ── Mobile tweaks ────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .home-view {
+    padding: 18px 12px 36px;
+  }
+  .search-wrap {
+    width: 100%;
+    flex: 1;
+  }
+  .home-toolbar-right {
+    width: 100%;
+  }
+  .account-last-active {
+    display: none;
+  }
+  .account-bar {
+    padding: 12px 12px;
+  }
+}

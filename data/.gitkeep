@@ -1,0 +1,2 @@
+# Runtime persistent storage lives here (sessions/, store/, accounts.json).
+# Contents are excluded from git by .gitignore.

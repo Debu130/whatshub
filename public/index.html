@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="WhatsHub — Free, open-source, self-hosted Multi-Session WhatsApp Web Wrapper and Manager." />
+  <meta name="theme-color" content="#0d1117" />
+  <title>WhatsHub — Multi-Session WhatsApp Manager</title>
+
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/home.css" />
+  <link rel="stylesheet" href="/css/chat.css" />
+</head>
+<body>
+  <!-- Animated Splash Screen -->
+  <div id="splashScreen" class="splash-screen" role="status" aria-label="Loading WhatsHub">
+    <div class="splash-mark-wrap">
+      <div class="splash-ring"></div>
+      <div class="splash-ring splash-ring-delay"></div>
+      <img src="/icons/icon.svg" alt="WhatsHub Logo" class="splash-logo" />
+    </div>
+    <h1 class="splash-title">WhatsHub</h1>
+    <p class="splash-subtitle">Multi-Session WhatsApp Manager</p>
+    <div class="splash-progress" aria-hidden="true">
+      <div class="splash-progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Optional PIN Lock Overlay -->
+  <div id="pinOverlay" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <form id="pinForm" class="pin-card">
+      <img src="/icons/icon.svg" alt="WhatsHub" width="48" height="48" style="border-radius:12px" />
+      <h2 id="pinTitle">Enter Access PIN</h2>
+      <p>This WhatsHub instance is protected by an access PIN.</p>
+      <input
+        id="pinInput"
+        type="password"
+        class="text-input"
+        placeholder="PIN code"
+        autocomplete="current-password"
+        required
+      />
+      <button type="submit" id="pinSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:12px">
+        Unlock WhatsHub
+      </button>
+      <p id="pinError" class="pin-error hidden"></p>
+    </form>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="appShell" class="app-shell">
+    <header class="app-header">
+      <button id="brandHomeBtn" class="brand-btn" type="button" title="Back to Accounts">
+        <img src="/icons/icon.svg" alt="" class="brand-logo" />
+        <span class="brand-text">WhatsHub</span>
+        <span class="brand-tag">multi-session</span>
+      </button>
+
+      <div class="header-actions">
+        <button id="addAccountHeaderBtn" class="btn btn-primary" type="button" title="Link new WhatsApp account">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/>
+          </svg>
+          <span>Add</span>
+        </button>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle Dark/Light Theme" aria-label="Toggle theme">
+          <svg id="themeIconSun" class="hidden" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm5.657-8.157a.75.75 0 0 1 0 1.061l-1.061 1.06a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l1.06-1.06a.75.75 0 0 1 1.06 0Zm-9.193 9.193a.75.75 0 0 1 0 1.06l-1.06 1.061a.75.75 0 1 1-1.061-1.06l1.06-1.061a.75.75 0 0 1 1.061 0ZM8 0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0ZM3 8a.75.75 0 0 1-.75.75H.75a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 3 8Zm13 0a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 16 8Zm-8 5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 8 13Zm3.536-1.464a.75.75 0 0 1 1.06 0l1.061 1.06a.75.75 0 0 1-1.06 1.061l-1.061-1.06a.75.75 0 0 1 0-1.061ZM2.343 2.343a.75.75 0 0 1 1.061 0l1.06 1.061a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018l-1.06-1.06a.75.75 0 0 1 0-1.06Z"/>
+          </svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M9.598 1.591a.749.749 0 0 1 .785-.175 7.001 7.001 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786Zm1.616 1.945a7 7 0 0 1-7.678 7.678 5.499 5.499 0 1 0 7.678-7.678Z"/>
+          </svg>
+        </button>
+
+        <button id="refreshAccountsBtn" class="icon-btn" type="button" title="Refresh accounts" aria-label="Refresh accounts">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- View 1: GitHub-Style Home Screen -->
+    <main id="homeView" class="home-view"></main>
+
+    <!-- View 2: Isolated Account Chat Workspace -->
+    <section id="chatView" class="chat-view hidden" aria-label="Account chat interface"></section>
+  </div>
+
+  <!-- QR Linking Modal -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="qrModalTitle" class="modal-title">Link WhatsApp Account</h3>
+        <button id="qrCloseBtn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-label-group">
+          <label for="qrLabelInput">Account Label (optional)</label>
+          <input id="qrLabelInput" type="text" maxlength="48" class="text-input" placeholder="e.g., Personal, Work, Support" />
+        </div>
+        <div id="qrStage" class="qr-stage"></div>
+        <ol class="qr-instructions">
+          <li>Open <strong>WhatsApp</strong> on your phone.</li>
+          <li>Go to <strong>Settings → Linked Devices → Link a Device</strong>.</li>
+          <li>Point your phone camera at the QR code above.</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button id="qrRegenerateBtn" class="btn" type="button">Refresh QR</button>
+        <button id="qrDoneBtn" class="btn btn-primary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Chat Modal -->
+  <div id="newChatModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="newChatModalTitle">
+    <form id="newChatForm" class="modal-card">
+      <div class="modal-header">
+        <h3 id="newChatModalTitle" class="modal-title">Start New Chat</h3>
+        <button id="newChatCloseBtn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-label-group">
+          <label for="newChatPhoneInput">Phone Number (with country code)</label>
+          <input id="newChatPhoneInput" type="tel" class="text-input" placeholder="+919876543210" required />
+        </div>
+        <div class="qr-label-group" style="margin-bottom:0">
+          <label for="newChatMsgInput">First Message</label>
+          <textarea id="newChatMsgInput" rows="3" class="text-input" placeholder="Hello!" required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="newChatCancelBtn" class="btn" type="button">Cancel</button>
+        <button id="newChatSendBtn" class="btn btn-primary" type="submit">Send Message</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Confirm Logout / Delete Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card" style="max-width:400px">
+      <div class="modal-header">
+        <h3 id="confirmTitle" class="modal-title">Log Out &amp; Remove Account</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="margin:0;color:var(--text-secondary);font-size:13.5px;line-height:1.55"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirmCancelBtn" class="btn" type="button">Cancel</button>
+        <button id="confirmActionBtn" class="btn btn-danger" type="button">Log Out &amp; Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "WhatsHub — Multi-Session WhatsApp Manager",
+  "short_name": "WhatsHub",
+  "description": "Free, open-source, self-hosted Multi-Session WhatsApp Web Wrapper & Manager.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
