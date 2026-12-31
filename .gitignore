@@ -18,6 +18,11 @@ data/*.tmp
 # Keep directory placeholder
 !data/.gitkeep
 
+# Android build artifacts & keystores
+android/build/
+android/*.keystore
+android/*.jks
+
 # OS & editor files
 .DS_Store
 Thumbs.db

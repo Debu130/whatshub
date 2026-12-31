@@ -1,19 +1,30 @@
-# WhatsHub — Multi-Session WhatsApp Web Wrapper & Manager
+<p align="center">
+  <img src="public/icons/logo-black.png" alt="WhatsHub Logo" width="96" />
+</p>
 
-[![CI](https://github.com/Debu130/whatshub/actions/workflows/ci.yml/badge.svg)](https://github.com/Debu130/whatshub/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![PWA Ready](https://img.shields.io/badge/PWA-Ready-2f81f7.svg)](#features)
-[![Zero Paid APIs](https://img.shields.io/badge/Cost-100%25%20Free%20%26%20OSS-238636.svg)](#chosen-architecture-and-why)
+<h1 align="center">WhatsHub — Multi-Session WhatsApp Web Wrapper & Manager</h1>
 
-A **100% free, open-source, self-hosted** Multi-Session WhatsApp Web Manager with a crisp **GitHub-inspired dark/light mobile-friendly UI**. Link unlimited WhatsApp accounts via live QR codes, persist sessions locally across restarts, switch between isolated chat workspaces instantly, and safely log out anytime.
+<p align="center">
+  <a href="https://github.com/Debu130/whatshub/actions/workflows/ci.yml"><img src="https://github.com/Debu130/whatshub/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Debu130/whatshub/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-Download%20v1.0.0-238636?logo=android&logoColor=white" alt="Download APK" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white" alt="Node.js 20+" /></a>
+  <a href="#chosen-architecture-and-why"><img src="https://img.shields.io/badge/Cost-100%25%20Free%20%26%20OSS-238636.svg" alt="100% Free & OSS" /></a>
+</p>
+
+> ### 📲 Download Standalone Android APK (No Server Required)
+> Just want to install and use WhatsHub on your phone?
+> **[Download `WhatsHub-v1.0.0.apk` from Releases →](https://github.com/Debu130/whatshub/releases/latest)**
+> - Runs **8 truly isolated WhatsApp Web sessions** directly on Android 9+ (`WebView.setDataDirectorySuffix` per OS process).
+> - **~598 KB** lightweight native APK · Animated black-logo intro · Green launcher icon · Dark/Light GitHub-style UI · Swipe-left-to-delete.
+
+A **100% free, open-source, self-hosted** Multi-Session WhatsApp Web Manager with a crisp **GitHub-inspired dark/light mobile-friendly UI**. Link multiple WhatsApp accounts via live QR codes, persist sessions locally across restarts, switch between isolated chat workspaces instantly, and safely log out anytime.
 
 - **Zero paid APIs** · **Zero paid AI services** · **Zero third-party subscriptions**
-- **Pure Node.js + Baileys WebSocket protocol** (no heavy Chromium/Puppeteer browser required)
-- **PWA-ready responsive frontend** (installable on Android, iOS, tablet, and desktop)
+- **Two ready-to-use modes:** Standalone **Android APK** (`android/`) **or** Self-Hosted **Node.js + Baileys Web App/PWA** (`src/` + `public/`)
 - **Local persistence & security** (isolated auth state per account, optional PIN lock, Helmet CSP, rate limiting)
 
-[Quick Start](#quick-start-free-local-setup) · [Android (Termux)](#running-on-android-termux) · [Docker](#docker-deployment-self-hosted) · [API Reference](#rest-api-overview) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Download APK](https://github.com/Debu130/whatshub/releases/latest) · [Quick Start (Web/Node)](#quick-start-free-local-setup) · [Build APK from Source](#build-the-android-apk-from-source) · [Android (Termux)](#running-on-android-termux) · [Docker](#docker-deployment-self-hosted) · [Contributing](CONTRIBUTING.md)
 
 ---
 
@@ -132,6 +143,20 @@ For development with auto-reload:
 ```bash
 npm run dev
 ```
+
+---
+
+## Build the Android APK from Source
+
+Requires **OpenJDK 17+** and the **Android SDK** (`platforms/android-35` and `build-tools/35.0.0`):
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+bash android/build-apk.sh
+```
+
+The signed, zipaligned APK is written to:
+`android/build/WhatsHub-v1.0.0.apk`
 
 ---
 

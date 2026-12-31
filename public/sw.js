@@ -1,9 +1,11 @@
-const CACHE_NAME = 'whatshub-shell-v1';
+const CACHE_NAME = 'whatshub-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/icons/icon.svg',
+  '/icons/app-icon.png',
+  '/icons/app-icon-192.png',
+  '/icons/logo-black.png',
   '/css/tokens.css',
   '/css/base.css',
   '/css/home.css',

@@ -256,7 +256,7 @@ export class ChatView {
       const name = this.activeAccount?.name || 'WhatsApp Account';
       pane.innerHTML = `
         <div class="thread-placeholder">
-          <img src="/icons/icon.svg" alt="" width="48" height="48" style="border-radius:12px;opacity:0.9" />
+          <img src="/icons/logo-black.png" alt="" width="56" height="56" style="border-radius:14px;background:#000" />
           <h3>${escapeHtml(name)}</h3>
           <p>Isolated session workspace. Select a chat on the left or start a new conversation without logging out of your other accounts.</p>
           <button id="placeholderNewChatBtn" type="button" class="btn btn-primary">Start New Chat</button>

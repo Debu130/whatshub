@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#000000</color>
+    <color name="gh_dark_canvas">#0D1117</color>
+    <color name="gh_dark_subtle">#161B22</color>
+    <color name="gh_green">#238636</color>
+    <color name="gh_green_bright">#3FB950</color>
+</resources>
