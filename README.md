@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Debu130/whatshub/actions/workflows/ci.yml"><img src="https://github.com/Debu130/whatshub/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/Debu130/whatshub/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-Download%20v1.0.0-238636?logo=android&logoColor=white" alt="Download APK" /></a>
+  <a href="https://github.com/Debu130/whatshub/raw/main/releases/WhatsHub-v1.0.0.apk"><img src="https://img.shields.io/badge/Android%20APK-Download%20v1.0.0-238636?logo=android&logoColor=white" alt="Download APK" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white" alt="Node.js 20+" /></a>
   <a href="#chosen-architecture-and-why"><img src="https://img.shields.io/badge/Cost-100%25%20Free%20%26%20OSS-238636.svg" alt="100% Free & OSS" /></a>
@@ -14,7 +14,7 @@
 
 > ### 📲 Download Standalone Android APK (No Server Required)
 > Just want to install and use WhatsHub on your phone?
-> **[Download `WhatsHub-v1.0.0.apk` from Releases →](https://github.com/Debu130/whatshub/releases/latest)**
+> **[Download `WhatsHub-v1.0.0.apk` (Direct Download · 598 KB) →](https://github.com/Debu130/whatshub/raw/main/releases/WhatsHub-v1.0.0.apk)**
 > - Runs **8 truly isolated WhatsApp Web sessions** directly on Android 9+ (`WebView.setDataDirectorySuffix` per OS process).
 > - **~598 KB** lightweight native APK · Animated black-logo intro · Green launcher icon · Dark/Light GitHub-style UI · Swipe-left-to-delete.
 
